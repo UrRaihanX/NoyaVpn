@@ -61,14 +61,14 @@ class MainActivity : ComponentActivity() {
                                 message = "Testing TCP reachability for every profile…"
                                 val result = runCatching { repo.findFastest() }.getOrNull()
                                 if (result != null) {
-                                    fastest = "${result.server.name} · ${result.latencyMs} ms"
+                                    fastest = "${result.server.name} · ${result.latencyMs} ms TCP"
                                     selected = result.server
                                     profile = runCatching { repo.download(result.server) }.getOrDefault("")
-                                    message = "Fastest reachable endpoint selected"
-                                } else message = "No reachable server endpoint found"
+                                    message = "Lowest TCP connection time selected. This is not an OpenVPN handshake measurement."
+                                } else message = "No reachable TCP server endpoint found"
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Find fastest server") }
-                        fastest?.let { Text("Best measured: $it") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Find fastest TCP endpoint") }
+                        fastest?.let { Text("Lowest TCP connect time: $it") }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Available servers", style = MaterialTheme.typography.titleMedium)
                             if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
