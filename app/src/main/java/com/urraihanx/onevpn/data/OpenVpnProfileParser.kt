@@ -19,6 +19,7 @@ object OpenVpnProfileParser {
                     // OpenVPN allows: remote host [port] [proto]. If the port is
                     // omitted, a protocol token may occupy the third position.
                     val third = parts.getOrNull(2)
+                    val parsedPort = third?.toIntOrNull()
                     val port: Int
                     val remoteProtocol: String
                     when {
@@ -26,8 +27,8 @@ object OpenVpnProfileParser {
                             port = 1194
                             remoteProtocol = protocol
                         }
-                        third.toIntOrNull() != null -> {
-                            port = third.toInt()
+                        parsedPort != null -> {
+                            port = parsedPort
                             remoteProtocol = normalizeProtocol(parts.getOrNull(3)) ?: protocol
                         }
                         normalizeProtocol(third) != null -> {
