@@ -79,11 +79,12 @@ class ServerRepository(
         candidates.map { server -> async(Dispatchers.IO) {
             permits.withPermit {
                 val profile = runCatching { download(server) }.getOrNull() ?: return@withPermit emptyList<Probe>()
-                OpenVpnProfileParser.parse(profile).asSequence()
-                    .filter { it.protocol == "tcp" }
-                    .mapNotNull { endpoint ->
-                        pingTcp(endpoint.host, endpoint.port)?.let { Probe(server, it, endpoint.protocol) }
-                    }.toList()
+                buildList {
+                    for (endpoint in OpenVpnProfileParser.parse(profile).filter { it.protocol == "tcp" }) {
+                        val latency = pingTcp(endpoint.host, endpoint.port)
+                        if (latency != null) add(Probe(server, latency, endpoint.protocol))
+                    }
+                }
             }
         } }.awaitAll().flatten().minByOrNull { it.latencyMs }
     }
