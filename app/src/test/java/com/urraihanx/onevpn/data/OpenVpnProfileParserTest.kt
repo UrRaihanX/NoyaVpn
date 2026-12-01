@@ -22,6 +22,18 @@ class OpenVpnProfileParserTest {
         assertEquals(2, parsed.size)
     }
 
+    @Test fun parsesRemoteWithoutPortButWithProtocol() {
+        val parsed = OpenVpnProfileParser.parse("remote vpn.example.com tcp-client\n")
+        assertEquals(OpenVpnEndpoint("vpn.example.com", 1194, "tcp"), parsed.single())
+    }
+
+    @Test fun skipsExplicitMalformedOrOutOfRangePorts() {
+        val parsed = OpenVpnProfileParser.parse(
+            "remote bad.example nope tcp\nremote zero.example 0\nremote huge.example 65536\n"
+        )
+        assertEquals(emptyList<OpenVpnEndpoint>(), parsed)
+    }
+
     @Test fun ignoresCommentsAndInvalidLines() {
         assertNull(OpenVpnProfileParser.parse("# remote comment\nremote\n").firstOrNull())
     }
