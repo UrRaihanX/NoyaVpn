@@ -14,6 +14,7 @@ import com.urraihanx.onevpn.data.ServerRepository
 import com.urraihanx.onevpn.domain.NativeEngineNotConfigured
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
