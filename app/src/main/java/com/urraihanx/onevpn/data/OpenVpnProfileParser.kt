@@ -14,9 +14,31 @@ object OpenVpnProfileParser {
                 "proto" -> protocol = normalizeProtocol(parts.getOrNull(1)) ?: protocol
                 "remote" -> {
                     val host = parts.getOrNull(1)?.trim('"')?.removePrefix("[")?.removeSuffix("]") ?: return@forEach
-                    val port = parts.getOrNull(2)?.toIntOrNull() ?: 1194
-                    val selectedProtocol = normalizeProtocol(parts.getOrNull(3)) ?: protocol
-                    if (host.isNotBlank() && port in 1..65535) endpoints += OpenVpnEndpoint(host, port, selectedProtocol)
+                    if (host.isBlank()) return@forEach
+
+                    // OpenVPN allows: remote host [port] [proto]. If the port is
+                    // omitted, a protocol token may occupy the third position.
+                    val third = parts.getOrNull(2)
+                    val port: Int
+                    val remoteProtocol: String
+                    when {
+                        third == null -> {
+                            port = 1194
+                            remoteProtocol = protocol
+                        }
+                        third.toIntOrNull() != null -> {
+                            port = third.toInt()
+                            remoteProtocol = normalizeProtocol(parts.getOrNull(3)) ?: protocol
+                        }
+                        normalizeProtocol(third) != null -> {
+                            port = 1194
+                            remoteProtocol = normalizeProtocol(third) ?: protocol
+                        }
+                        else -> return@forEach
+                    }
+                    if (port in 1..65535) {
+                        endpoints += OpenVpnEndpoint(host, port, remoteProtocol)
+                    }
                 }
             }
         }
