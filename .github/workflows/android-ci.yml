@@ -18,12 +18,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android native build tools
+        run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Verify pinned OpenVPN 3 Core source
+        run: test "$(git -C third_party/openvpn3 rev-parse HEAD)" = "cff0fa4205c2d88dcb59c695f41c89fea2f254c7"
       - name: Verify Kotlin and Android project
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug

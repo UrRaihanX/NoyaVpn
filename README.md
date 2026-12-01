@@ -1,30 +1,18 @@
-# NoyaVPN · Native Android
+# NoyaVPN
 
-Kotlin + Jetpack Compose + Material 3 Android client scaffold for the OneVPN server-profile collection.
+NoyaVPN is an Android Kotlin/Jetpack Compose OpenVPN client project.
 
-## Implemented in this repository
+## OpenVPN 3 Core source
 
-- Native Android/Compose project structure and dark Material 3 dashboard.
-- GitHub `.ovpn` profile discovery and download.
-- OpenVPN profile endpoint parser, including multiple `remote` entries and TCP/UDP protocol distinction.
-- Fastest reachable TCP endpoint selection. This is a TCP socket reachability measurement only, not an OpenVPN handshake measurement.
-- JVM unit tests for profile parsing.
-- GitHub Actions workflow for unit tests and debug APK compilation.
+The official OpenVPN 3 Core source is pinned as a Git submodule at `third_party/openvpn3`. Clone with submodules or run `./scripts/bootstrap-openvpn3.sh`. See [the Core pin and integration status](docs/OPENVPN3_CORE_PIN.md).
 
-## Not complete / release blockers
+**Important:** the upstream source dependency is now present and pinned, but the Android JNI/TUN adapter is not yet complete. The current app must not be considered a working VPN client until the native Core is linked and authenticated tunnel operation is verified on Android hardware.
 
-This repository is **not yet a functioning VPN client**. The Connect action intentionally fails closed because no OpenVPN native engine is bundled or connected. The following production work remains:
+## Current app functionality
 
-1. Integrate a supported OpenVPN native core (JNI/AAR) and verify its license permits this distribution.
-2. Implement Android `VpnService`, user consent, foreground notification, TUN setup, and revoke/network-change lifecycle.
-3. Connect/disconnect through the native engine and expose authenticated tunnel state.
-4. Read actual tunnel byte counters for upload/download speed.
-5. Add monotonic session timing and bounded, redacted native engine logs.
-6. Measure server latency using protocol-correct OpenVPN handshakes, including UDP. TCP socket probes must not be presented as VPN latency.
-7. Run CI, device-level leak/reconnect tests, and signed release validation.
+- Discovers and downloads `.ovpn` profiles from `UrRaihanX/OneVpnServer`.
+- Parses remote endpoints and performs TCP reachability checks (not OpenVPN handshake measurements).
+- Includes the Android VPN permission and foreground-service scaffolding.
+- The native bridge currently fails closed rather than pretending a tunnel is connected.
 
-A bare `VpnService` does not provide OpenVPN encryption or protocol handling. The app must not claim Connected until the native engine confirms a completed tunnel handshake.
-
-## Build
-
-The GitHub Actions workflow uses JDK 17 and Gradle 8.13 to run `:app:testDebugUnitTest` and `:app:assembleDebug`. Local builds require Android SDK 35.
+See `docs/PRODUCTION_OPENVPN_INTEGRATION.md` for the production acceptance checklist.
