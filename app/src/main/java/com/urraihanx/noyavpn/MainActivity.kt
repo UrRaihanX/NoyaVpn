@@ -62,6 +62,11 @@ class MainActivity : ComponentActivity() {
         (application as NoyaVpnApp).controller.appInForeground = true
     }
 
+    override fun onResume() {
+        super.onResume()
+        (application as NoyaVpnApp).controller.resumeExternalOpenVpnFlow()
+    }
+
     override fun onStop() {
         (application as NoyaVpnApp).controller.appInForeground = false
         super.onStop()
