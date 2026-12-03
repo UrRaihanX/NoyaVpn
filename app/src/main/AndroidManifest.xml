@@ -19,7 +19,7 @@
     <application
         android:name=".NoyaVpnApp"
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/noya_logo"
         android:label="NoyaVPN"
         android:supportsRtl="true"
         android:theme="@style/Theme.NoyaVPN"
@@ -41,5 +41,16 @@
         <service
             android:name=".vpn.StatusService"
             android:exported="false"
-            android:foregroundServiceType="systemExempted" /></application>
+            android:foregroundServiceType="systemExempted" />
+
+        <!-- The OpenVPN engine's own VpnService already posts its notification; the
+             library manifest declares no foreground service type, which Android 14+
+             requires, so it is added here. -->
+        <service
+            android:name="de.blinkt.openvpn.core.OpenVPNService"
+            android:exported="true"
+            android:foregroundServiceType="systemExempted"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            tools:node="merge" />
+    </application>
 </manifest>

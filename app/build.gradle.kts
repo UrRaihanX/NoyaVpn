@@ -85,7 +85,11 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")// WireGuard (official userspace GoBackend).
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // OpenVPN engine (ics-openvpn fork, OpenVPN 2.7 + OpenSSL 3.5). Pinned to a commit.
+    implementation("com.github.nizwar:openvpn_library:ccd61bc39b")
+    // WireGuard (official userspace GoBackend).
     implementation("com.wireguard.android:tunnel:1.0.20251231")
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

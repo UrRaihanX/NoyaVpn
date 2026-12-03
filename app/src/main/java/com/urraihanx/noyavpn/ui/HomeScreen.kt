@@ -78,7 +78,7 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(
-                painter = painterResource(R.drawable.logo),
+                painter = painterResource(R.drawable.noya_logo),
                 contentDescription = null,
                 modifier = Modifier.size(34.dp),
             )
