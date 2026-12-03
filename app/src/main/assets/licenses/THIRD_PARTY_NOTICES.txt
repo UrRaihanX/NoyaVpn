@@ -1,11 +1,33 @@
 # Third-party notices
 
-NoyaVPN is based on the OneVPN Kotlin rewrite (UrRaihanX/OneVpn, branch kotlin-rewrite). The app code is distributed under the same terms as the upstream project unless a file states otherwise.
+NoyaVPN's original application code is proprietary. The following third-party
+components and interfaces retain their own licenses.
 
-## OpenVPN engine
-- Dependency: com.github.nizwar:openvpn_library:ccd61bc39b
-- License: GNU General Public License v2.0 (GPL-2.0)
-- Upstream source: https://github.com/nizwar/openvpn_library/tree/ccd61bc39b
-- License text: LICENSE-OPENVPN-GPL-2.0
+## WireGuard Android tunnel library
+- Dependency: `com.wireguard.android:tunnel:1.0.20251231`
+- License: Apache License 2.0
+- Source: https://git.zx2c4.com/wireguard-android
+- Maven metadata identifies the embeddable tunnel artifact as Apache-2.0.
 
-This dependency is GPL-2.0. Distributing an application that incorporates it may require the combined work to be distributed under GPL-2.0-compatible terms and the corresponding source code and notices to be provided. NoyaVPN must not be represented as proprietary while this dependency is included.
+## WireGuard userspace implementation
+- Component: wireguard-go (`libwg-go.so`)
+- License: MIT
+- Source: https://git.zx2c4.com/wireguard-go
+
+## OpenVPN external control API
+- NoyaVPN does not bundle the OpenVPN engine or the OpenVPN for Android application.
+- NoyaVPN communicates with the separately installed OpenVPN for Android app using its documented AIDL remote API.
+- The remoteExample API interface is distributed under Apache License 2.0; the upstream APIVpnProfile interface source explicitly states that it is exempt from GPLv2.
+- Source: https://github.com/schwabe/ics-openvpn/tree/master/remoteExample
+- License: Apache License 2.0. See https://www.apache.org/licenses/LICENSE-2.0.
+
+## JetBrains Mono fonts
+- License: SIL Open Font License 1.1
+- See `LICENSE-FONTS-OFL.txt` and the bundled font notice.
+
+## AndroidX, Kotlin and Jetpack Compose
+- These dependencies are distributed under their respective Apache License 2.0 terms.
+- Their upstream copyright and license notices remain applicable.
+
+## OpenVPN runtime requirement
+OpenVPN connections require the user to install OpenVPN for Android separately and grant NoyaVPN access through its external API. The external app owns the OpenVPN tunnel service and its notification. NoyaVPN's APK does not contain the GPL-licensed OpenVPN engine.
