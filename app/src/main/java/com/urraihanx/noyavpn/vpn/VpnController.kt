@@ -127,6 +127,11 @@ class VpnController(
         _state.update { it.copy(error = null, errorKind = ErrorKind.NONE) }
     }
 
+    /** Resume the external OpenVPN API handshake after its permission Activity closes. */
+    fun resumeExternalOpenVpnFlow() {
+        openVpn.resumePendingStart()
+    }
+
     /** Answer to a request on [permissionRequests]. */
     fun onPermissionResult(granted: Boolean) {
         val p = pending ?: return
@@ -169,7 +174,9 @@ class VpnController(
             }
             val config = raw
 
-            val permission = VpnService.prepare(app)
+            // OpenVPN runs in the separately installed provider app. Only the
+            // embedded WireGuard backend needs NoyaVPN's own VpnService permission.
+            val permission = if (server.vpnType == VpnType.WIREGUARD) VpnService.prepare(app) else null
             if (permission != null) {
                 // The timer must not run while the system dialog is open.
                 cancelTimeout()
