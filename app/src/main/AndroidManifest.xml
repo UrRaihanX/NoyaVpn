@@ -10,6 +10,7 @@
 
     <!-- Lets the split tunneling picker list launchable apps without QUERY_ALL_PACKAGES. -->
     <queries>
+        <package android:name="de.blinkt.openvpn" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -43,14 +44,5 @@
             android:exported="false"
             android:foregroundServiceType="systemExempted" />
 
-        <!-- The OpenVPN engine's own VpnService already posts its notification; the
-             library manifest declares no foreground service type, which Android 14+
-             requires, so it is added here. -->
-        <service
-            android:name="de.blinkt.openvpn.core.OpenVPNService"
-            android:exported="true"
-            android:foregroundServiceType="systemExempted"
-            android:permission="android.permission.BIND_VPN_SERVICE"
-            tools:node="merge" />
     </application>
 </manifest>
