@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="noyavpn_bg">#FF060B18</color>
+
+    <style name="Theme.NoyaVPN" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noyavpn_bg</item>
+        <item name="android:colorBackground">@color/noyavpn_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+</resources>
