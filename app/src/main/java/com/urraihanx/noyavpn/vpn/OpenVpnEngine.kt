@@ -4,359 +4,225 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.res.Resources
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import com.urraihanx.noyavpn.data.Server
-import com.urraihanx.noyavpn.data.SplitMode
-import de.blinkt.openvpn.VpnProfile
-import de.blinkt.openvpn.core.ConfigParser
-import de.blinkt.openvpn.core.ConnectionStatus
-import de.blinkt.openvpn.core.LogItem
-import de.blinkt.openvpn.core.OpenVPNManagement
-import de.blinkt.openvpn.core.OpenVPNService
-import de.blinkt.openvpn.core.OpenVPNThread
-import de.blinkt.openvpn.core.ProfileManager
-import de.blinkt.openvpn.core.VPNLaunchHelper
-import de.blinkt.openvpn.core.VpnStatus
+import de.blinkt.openvpn.api.IOpenVPNAPIService
+import de.blinkt.openvpn.api.IOpenVPNStatusCallback
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import java.io.File
-import java.io.StringReader
-import java.util.Locale
 
 /**
- * OpenVPN backend on top of the ics-openvpn based engine
- * (`com.github.nizwar:openvpn_library`). The engine's own VpnService posts the
- * foreground notification (status, speed, Disconnect), so nothing extra is shown here.
- * All engine API use is confined to this file.
+ * OpenVPN adapter using the separately installed OpenVPN for Android app.
+ * NoyaVPN only uses its documented Apache-2.0 remote API and does not bundle
+ * or link the GPL-licensed OpenVPN engine.
  */
-class OpenVpnEngine(context: Context) :
-    VpnEngine,
-    VpnStatus.StateListener,
-    VpnStatus.ByteCountListener,
-    VpnStatus.LogListener {
-
-    private val context = context.applicationContext
+class OpenVpnEngine(context: Context) : VpnEngine {
+    private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
-    private val createdAt = System.currentTimeMillis()
-
     private val _events = MutableSharedFlow<EngineEvent>(
         extraBufferCapacity = 64,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     override val events: SharedFlow<EngineEvent> = _events.asSharedFlow()
 
-    // All of the below is read and written on the main thread only.
-    private var connectionRequested = false
-    private var stopRequested = false
-    private var authFailed = false
-    private var awaitingNewSession = false
-    private var lastError: String? = null
-    private var lastExitReason: String? = null
-    private var lastStage: Stage = Stage.IDLE
-    private var session = 0
-    private var stopRetriesLeft = 0
-    private val stopRetry = Runnable { retryStop() }
+    private var api: IOpenVPNAPIService? = null
+    private var isBinding = false
+    private var awaitingPermissionReturn = false
+    private var pendingConfig: String? = null
+    private var started = false
 
-    init {
-        VpnStatus.initLogCache(this.context.cacheDir)
-        // Each of these replays the current value right away.
-        VpnStatus.addLogListener(this)
-        VpnStatus.addByteCountListener(this)
-        VpnStatus.addStateListener(this)
+    private val callback = object : IOpenVPNStatusCallback.Stub() {
+        override fun newStatus(uuid: String?, state: String?, message: String?, level: String?) {
+            main.post { handleStatus(state.orEmpty(), message.orEmpty(), level.orEmpty()) }
+        }
     }
 
-    // ---- VpnEngine --------------------------------------------------------
-
-    override fun start(server: Server, config: String, username: String, password: String, options: TunnelOptions) {
-        val libs = File(context.applicationInfo.nativeLibraryDir)
-        require(File(libs, "libovpnexec.so").exists()) {
-            "The OpenVPN engine is not installed for this device (ABI ${android.os.Build.SUPPORTED_ABIS.firstOrNull()})."
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            api = IOpenVPNAPIService.Stub.asInterface(binder)
+            isBinding = false
+            continuePendingStart()
         }
 
-        val profile: VpnProfile = try {
-            val parser = ConfigParser()
-            parser.parseConfig(StringReader(config))
-            parser.convertProfile()
-        } catch (e: Exception) {
-            throw IllegalArgumentException("Could not read the OpenVPN configuration: ${e.message}")
+        override fun onServiceDisconnected(name: ComponentName?) {
+            api = null
+            isBinding = false
+            if (started) {
+                emitFailure("OpenVPN for Android disconnected unexpectedly.")
+                emitStage(Stage.IDLE, "", intended = false)
+                started = false
+            }
         }
-        profile.mName = "NoyaVPN • ${server.name}"
-        profile.mProfileCreator = context.packageName
-        if (username.isNotEmpty()) profile.mUsername = username
-        if (password.isNotEmpty()) profile.mPassword = password
+    }
 
-        // A profile without a client certificate converts to a keystore profile, which
-        // fails with "select a user certificate". Use username/password instead.
-        if (profile.mAuthenticationType == VpnProfile.TYPE_KEYSTORE &&
-            profile.mAlias == null &&
-            username.isNotEmpty()
-        ) {
-            profile.mAuthenticationType = VpnProfile.TYPE_USERPASS
-        }
-
-        // Custom DNS: the engine replaces whatever the server pushes with these resolvers.
-        if (options.dns.isNotEmpty()) {
-            profile.mOverrideDNS = true
-            profile.mDNS1 = options.dns[0]
-            profile.mDNS2 = options.dns.getOrElse(1) { "" }
-        }
-
-        // Split tunneling: the engine adds the packages to the VpnService builder as
-        // disallowed (bypass) or allowed (only these apps).
+    override fun start(
+        server: Server,
+        config: String,
+        username: String,
+        password: String,
+        options: TunnelOptions,
+    ) {
         if (options.splitActive) {
-            profile.mAllowedAppsVpn = HashSet(options.splitApps)
-            profile.mAllowedAppsVpnAreDisallowed = options.splitMode == SplitMode.BYPASS
-        } else {
-            profile.mAllowedAppsVpn = HashSet()
-            profile.mAllowedAppsVpnAreDisallowed = true
-        }
-
-        val problem = profile.checkProfile(context)
-        if (!isNoError(problem)) {
             throw IllegalArgumentException(
-                runCatching { context.getString(problem) }.getOrDefault("Invalid OpenVPN profile."),
+                "Per-app split tunneling is not supported by the external OpenVPN provider. Turn it off or use WireGuard.",
             )
         }
+        pendingConfig = prepareConfig(config, username, password, options.dns)
+        started = false
+        awaitingPermissionReturn = false
+        emitStage(Stage.PREPARING, "Opening OpenVPN provider")
+        bindProvider()
+    }
 
-        main.removeCallbacks(stopRetry)
-        lastError = null
-        lastExitReason = null
-        stopRequested = false
-        authFailed = false
-        connectionRequested = true
-        session++
-        awaitingNewSession = true
-        lastStage = Stage.IDLE
+    /** Called by the host Activity after returning from an OpenVPN permission screen. */
+    fun resumePendingStart() {
+        main.post {
+            if (pendingConfig == null) return@post
+            awaitingPermissionReturn = false
+            if (api != null) continuePendingStart() else bindProvider()
+        }
+    }
 
-        ProfileManager.setTemporaryProfile(context, profile)
+    private fun bindProvider() {
+        if (api != null || isBinding) return
+        if (!isProviderInstalled()) {
+            failAndReset("Install OpenVPN for Android to connect to .ovpn servers. NoyaVPN does not include the OpenVPN engine.")
+            return
+        }
+        isBinding = true
+        val intent = Intent(IOpenVPNAPIService::class.java.name).setPackage(PROVIDER_PACKAGE)
+        val bound = try {
+            app.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not bind to external OpenVPN provider", e)
+            false
+        }
+        if (!bound) {
+            isBinding = false
+            failAndReset("Could not connect to OpenVPN for Android. Make sure it is installed and enabled.")
+        }
+    }
+
+    private fun isProviderInstalled(): Boolean = try {
+        app.packageManager.getPackageInfo(PROVIDER_PACKAGE, PackageManager.GET_ACTIVITIES)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    private fun continuePendingStart() {
+        if (awaitingPermissionReturn || started) return
+        val config = pendingConfig ?: return
+        val service = api ?: return
         try {
-            VPNLaunchHelper.startOpenVpn(profile, context)
-        } catch (e: RuntimeException) {
-            connectionRequested = false
-            awaitingNewSession = false
-            throw e
+            val apiPermission = service.prepare(app.packageName)
+            if (apiPermission != null) {
+                launchPermission(apiPermission, "Allow NoyaVPN to control OpenVPN")
+                return
+            }
+            val vpnPermission = service.prepareVPNService()
+            if (vpnPermission != null) {
+                launchPermission(vpnPermission, "Allow OpenVPN to create the VPN tunnel")
+                return
+            }
+            service.registerStatusCallback(callback)
+            service.startVPN(config)
+            started = true
+            pendingConfig = null
+            emitStage(Stage.CONNECTING, "Starting external OpenVPN tunnel")
+        } catch (e: Exception) {
+            Log.e(TAG, "External OpenVPN start failed", e)
+            failAndReset(e.message?.takeIf { it.isNotBlank() } ?: "Could not start the external OpenVPN provider.")
+        }
+    }
+
+    private fun launchPermission(intent: Intent, reason: String) {
+        awaitingPermissionReturn = true
+        emitStage(Stage.PREPARING, reason)
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            app.startActivity(intent)
+        } catch (e: Exception) {
+            awaitingPermissionReturn = false
+            failAndReset("Could not open the OpenVPN permission screen: ${e.message ?: "unknown error"}")
         }
     }
 
     override fun stop() {
-        if (!connectionRequested && !VpnStatus.isVPNActive()) {
-            connectionRequested = false
-            emitStage(Stage.IDLE, "", intended = true)
-            return
-        }
-        stopRequested = true
-        emitStage(Stage.DISCONNECTING, "Closing tunnel")
-        ProfileManager.setConntectedVpnProfileDisconnected(context)
-        stopRetriesLeft = STOP_RETRY_ATTEMPTS
-        requestServiceStop()
-    }
-
-    /** The profile check returns a string resource id; "no_error_found" means valid. */
-    private fun isNoError(problem: Int): Boolean = try {
-        context.resources.getResourceEntryName(problem) == "no_error_found"
-    } catch (e: Resources.NotFoundException) {
-        false
-    }
-
-    // ---- stopping ---------------------------------------------------------
-
-    /**
-     * Right after start() the engine may not be bound yet, so the stop is retried
-     * until it answers; as a last resort the process is ended directly.
-     */
-    private fun requestServiceStop() {
-        val stoppedSession = session
-        val intent = Intent(context, OpenVPNService::class.java).apply {
-            action = OpenVPNService.START_SERVICE
-        }
-        val connection = object : ServiceConnection {
-            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                if (!stopRequested || stoppedSession != session) {
-                    safeUnbind(this)
-                    return
-                }
-                var stopped = false
-                if (binder is OpenVPNService.LocalBinder) {
-                    try {
-                        stopped = binder.service.stopVPN(false)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Graceful stop failed", e)
-                    }
-                }
-                safeUnbind(this)
-                if (!stopped) scheduleStopRetry()
-            }
-
-            override fun onServiceDisconnected(name: ComponentName?) = Unit
-        }
-        val bound = try {
-            context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-        } catch (e: SecurityException) {
-            Log.w(TAG, "Could not bind to OpenVPNService", e)
-            false
-        }
-        if (!bound) scheduleStopRetry()
-    }
-
-    private fun scheduleStopRetry() {
-        main.removeCallbacks(stopRetry)
-        if (stopRetriesLeft-- > 0) {
-            main.postDelayed(stopRetry, STOP_RETRY_INTERVAL_MS)
-        } else {
-            OpenVPNThread.stop()
-            main.postDelayed({
-                if (stopRequested && lastStage != Stage.IDLE) {
-                    resetConnection()
-                    emitStage(Stage.IDLE, "", intended = true)
-                }
-            }, STOP_RETRY_INTERVAL_MS * 4)
-        }
-    }
-
-    private fun retryStop() {
-        if (stopRequested && (connectionRequested || VpnStatus.isVPNActive())) requestServiceStop()
-    }
-
-    private fun safeUnbind(connection: ServiceConnection) {
-        try {
-            context.unbindService(connection)
-        } catch (e: IllegalArgumentException) {
-            // Already unbound.
-        }
-    }
-
-    // ---- VpnStatus listeners (engine threads) -----------------------------
-
-    override fun updateState(
-        state: String?,
-        logmessage: String?,
-        localizedResId: Int,
-        level: ConnectionStatus?,
-        intent: Intent?,
-    ) {
-        main.post { onState(state.orEmpty(), logmessage, level) }
-    }
-
-    override fun setConnectedVPN(uuid: String?) = Unit
-
-    override fun updateByteCount(inBytes: Long, outBytes: Long, diffIn: Long, diffOut: Long) {
         main.post {
-            val interval = OpenVPNManagement.mBytecountInterval.coerceAtLeast(1)
-            _events.tryEmit(
-                EngineEvent.Traffic(
-                    totalIn = inBytes,
-                    totalOut = outBytes,
-                    speedIn = (diffIn / interval).coerceAtLeast(0),
-                    speedOut = (diffOut / interval).coerceAtLeast(0),
-                ),
-            )
+            pendingConfig = null
+            awaitingPermissionReturn = false
+            try {
+                api?.unregisterStatusCallback(callback)
+                api?.disconnect()
+            } catch (e: Exception) {
+                Log.w(TAG, "External OpenVPN disconnect failed", e)
+            }
+            started = false
+            emitStage(Stage.IDLE, "", intended = true)
         }
     }
 
-    override fun newLog(logItem: LogItem?) {
-        if (logItem == null) return
-        // The previous run's log cache is replayed through the listener.
-        if (logItem.logtime < createdAt) return
-        if (logItem.logLevel == VpnStatus.LogLevel.ERROR) {
-            val text = try {
-                logItem.getString(context)
-            } catch (e: RuntimeException) {
-                logItem.toString()
+    private fun handleStatus(state: String, message: String, level: String) {
+        if (state == "AUTH_FAILED" || level.contains("AUTH_FAILED")) {
+            emitFailure(message.ifBlank { "OpenVPN authentication failed." }, ErrorKind.AUTH)
+            emitStage(Stage.IDLE, "", intended = true)
+            started = false
+            return
+        }
+        when (state.uppercase()) {
+            "CONNECTED" -> emitStage(Stage.CONNECTED, "Traffic is going through the tunnel")
+            "CONNECTING", "WAIT", "RESOLVE", "TCP_CONNECT", "UDP_CONNECT", "ASSIGN_IP",
+            "ADD_ROUTES", "GET_CONFIG", "VPN_GENERATE_CONFIG" ->
+                emitStage(Stage.CONNECTING, message.ifBlank { "Connecting to OpenVPN server" })
+            "AUTH", "AUTH_PENDING", "NEED", "USER_INPUT" ->
+                emitStage(Stage.AUTHENTICATING, message.ifBlank { "Authenticating" })
+            "RECONNECTING", "CONNECTRETRY", "NONETWORK" ->
+                emitStage(Stage.RECONNECTING, message.ifBlank { "Reconnecting" })
+            "DISCONNECTED", "NOPROCESS" -> {
+                started = false
+                emitStage(Stage.IDLE, "", intended = false)
             }
-            main.post { lastError = text }
+            "EXITING" -> Unit
         }
     }
 
-    // ---- state mapping ----------------------------------------------------
+    private fun prepareConfig(config: String, username: String, password: String, dns: List<String>): String {
+        var result = config.trim()
+        if (username.isNotBlank() && !result.contains("<auth-user-pass>", ignoreCase = true)) {
+            result = result.replace(Regex("(?m)^\\s*auth-user-pass(?:\\s+[^\\r\\n]*)?\\s*$"), "").trim()
+            result += "\n<auth-user-pass>\n$username\n$password\n</auth-user-pass>\n"
+        }
+        if (dns.isNotEmpty()) {
+            result = result.replace(Regex("(?im)^\\s*dhcp-option\\s+DNS\\s+[^\\r\\n]*\\r?\\n?"), "")
+            result += "\npull-filter ignore \"dhcp-option DNS\"\n"
+            dns.filter { it.isNotBlank() }.take(2).forEach { result += "dhcp-option DNS $it\n" }
+        }
+        return result
+    }
 
-    private fun onState(state: String, message: String?, level: ConnectionStatus?) {
-        if (state == "EXITING") {
-            lastExitReason = message
-            return
-        }
-        val authFailure = state == "AUTH_FAILED" || level == ConnectionStatus.LEVEL_AUTH_FAILED
-        if (authFailure) {
-            authFailed = true
-            val text = if (message.isNullOrBlank()) "Authentication failed" else "Authentication failed: $message"
-            lastError = text
-            _events.tryEmit(EngineEvent.Failure(text, ErrorKind.AUTH))
-            return
-        }
-        val stage = mapStage(state) ?: return
-        if (awaitingNewSession) {
-            // The previous connection finishing; the new one has not reported yet.
-            if (stage == Stage.IDLE) return
-            awaitingNewSession = false
-        }
-        if (stage == Stage.IDLE) {
-            val intended = stopRequested || authFailed || isSignalExit(lastExitReason)
-            val failed = connectionRequested && !intended && lastStage != Stage.IDLE
-            if (failed) {
-                _events.tryEmit(
-                    EngineEvent.Failure(lastError ?: "The OpenVPN process stopped unexpectedly", ErrorKind.OTHER),
-                )
-            }
-            resetConnection()
-            emitStage(Stage.IDLE, "", intended = intended)
-            return
-        }
-        emitStage(stage, detailFor(state))
+    private fun failAndReset(message: String) {
+        pendingConfig = null
+        emitFailure(message)
+        emitStage(Stage.IDLE, "", intended = true)
     }
 
     private fun emitStage(stage: Stage, detail: String, intended: Boolean = false) {
-        lastStage = stage
         _events.tryEmit(EngineEvent.StageChanged(stage, detail, intended))
     }
 
-    private fun resetConnection() {
-        main.removeCallbacks(stopRetry)
-        connectionRequested = false
-        stopRequested = false
-        authFailed = false
-        lastExitReason = null
-    }
-
-    private fun mapStage(state: String): Stage? = when (state) {
-        "CONNECTED" -> Stage.CONNECTED
-        "DISCONNECTED", "NOPROCESS" -> Stage.IDLE
-        "CONNECTING", "WAIT", "WAIT_ORBOT", "GET_CONFIG", "ASSIGN_IP", "ADD_ROUTES",
-        "RESOLVE", "TCP_CONNECT", "UDP_CONNECT", "VPN_GENERATE_CONFIG" -> Stage.CONNECTING
-        "AUTH", "AUTH_PENDING", "NEED", "USER_INPUT" -> Stage.AUTHENTICATING
-        "RECONNECTING", "CONNECTRETRY", "NONETWORK" -> Stage.RECONNECTING
-        "USER_VPN_PERMISSION" -> Stage.PREPARING
-        // SCREENOFF / USERPAUSE and anything unknown: keep the current stage.
-        else -> null
-    }
-
-    private fun detailFor(state: String): String = when (state) {
-        "RESOLVE" -> "Resolving server address"
-        "TCP_CONNECT", "UDP_CONNECT", "CONNECTING", "WAIT", "WAIT_ORBOT" -> "Opening connection to server"
-        "AUTH", "AUTH_PENDING", "NEED", "USER_INPUT" -> "Authenticating"
-        "GET_CONFIG", "VPN_GENERATE_CONFIG" -> "Preparing profile"
-        "ASSIGN_IP" -> "Assigning tunnel address"
-        "ADD_ROUTES" -> "Adding routes"
-        "RECONNECTING", "CONNECTRETRY" -> "Connection dropped, retrying"
-        "NONETWORK" -> "Waiting for a network connection"
-        "USER_VPN_PERMISSION" -> "Waiting for VPN permission"
-        "CONNECTED" -> "Traffic is going through the tunnel"
-        else -> ""
-    }
-
-    /** The engine reports EXITING "SIGINT" when it is stopped on purpose. */
-    private fun isSignalExit(reason: String?): Boolean {
-        val upper = reason?.uppercase(Locale.ROOT) ?: return false
-        return upper.contains("SIGINT") || upper.contains("SIGTERM")
+    private fun emitFailure(message: String, kind: ErrorKind = ErrorKind.OTHER) {
+        _events.tryEmit(EngineEvent.Failure(message, kind))
     }
 
     private companion object {
-        const val TAG = "NoyaVpnOpenVpn"
-        const val STOP_RETRY_INTERVAL_MS = 500L
-        const val STOP_RETRY_ATTEMPTS = 20
+        const val TAG = "NoyaVpnOpenVpnApi"
+        const val PROVIDER_PACKAGE = "de.blinkt.openvpn"
     }
 }
