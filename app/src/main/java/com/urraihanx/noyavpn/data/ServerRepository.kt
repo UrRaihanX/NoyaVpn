@@ -22,7 +22,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /**
- * Syncs the server list from `UrRaihanX/NoyaVpnServer` (branch `data`), caches it
+ * Syncs the server list from `UrRaihanX/OneVpnServer` (branch `data`), caches it
  * on disk, downloads and sanitizes profiles, and stores user-imported profiles.
  */
 class ServerRepository(
@@ -388,7 +388,7 @@ class ServerRepository(
 
     companion object {
         const val OWNER = "UrRaihanX"
-        const val REPO = "NoyaVpnServer"
+        const val REPO = "OneVpnServer"
         const val BRANCH = "data"
         private const val USER_AGENT = "NoyaVPN-Android/2.0"
         private const val MAX_IMPORT_CHARS = 512 * 1024
