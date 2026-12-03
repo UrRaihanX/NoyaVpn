@@ -8,11 +8,17 @@ components and interfaces retain their own licenses.
 - License: Apache License 2.0
 - Source: https://git.zx2c4.com/wireguard-android
 - Maven metadata identifies the embeddable tunnel artifact as Apache-2.0.
+- NoyaVPN uses the Apache-2.0 tunnel API and GoBackend.
 
 ## WireGuard userspace implementation
 - Component: wireguard-go (`libwg-go.so`)
 - License: MIT
 - Source: https://git.zx2c4.com/wireguard-go
+
+## Excluded WireGuard tools
+- The upstream tunnel AAR also contains `libwg.so` and `libwg-quick.so`, built from wireguard-tools.
+- Those executables are GPL-2.0 and are explicitly excluded from the NoyaVPN APK by Gradle JNI packaging rules.
+- NoyaVPN's GoBackend implementation does not require these two executables.
 
 ## OpenVPN external control API
 - NoyaVPN does not bundle the OpenVPN engine or the OpenVPN for Android application.
