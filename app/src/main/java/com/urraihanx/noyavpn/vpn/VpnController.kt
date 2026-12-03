@@ -204,6 +204,7 @@ class VpnController(
         if (server.vpnType == VpnType.WIREGUARD) StatusService.start(app)
 
         val (user, pass) = credentialsFor(server, config)
+        if (server.vpnType == VpnType.OPENVPN) cancelTimeout()
         try {
             val prefs = settings.prefs.value
             engine.start(
