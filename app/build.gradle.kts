@@ -51,6 +51,11 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // The WireGuard tunnel AAR also ships GPL-2.0 wireguard-tools
+            // executables. NoyaVPN uses GoBackend only, so exclude those tools.
+            excludes += setOf("**/libwg.so", "**/libwg-quick.so")
+        }
         resources {
             excludes += setOf(
                 "/META-INF/{AL2.0,LGPL2.1}",
