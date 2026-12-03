@@ -41,25 +41,7 @@ jobs:
 
       - name: Verify GPL engine binaries are excluded
         run: |
-          if unzip -Z1 NoyaVPN-Kotlin.apk | grep -E '(^|/)(libovpnexec|libovpn3|libwg|libwg-quick)\\.so
-          BYTES=$(stat -c%s NoyaVPN-Kotlin.apk)
-          MB=$(awk -v b="$BYTES" 'BEGIN { printf "%.2f", b / 1048576 }')
-          {
-            echo "## NoyaVPN Kotlin APK"
-            echo ""
-            echo "| File | Size |"
-            echo "| --- | --- |"
-            echo "| NoyaVPN-Kotlin.apk | **${MB} MB** (${BYTES} bytes) |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "APK size: ${MB} MB"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: NoyaVPN-Kotlin-APK
-          path: NoyaVPN-Kotlin.apk
-          if-no-files-found: error
-; then
+          if unzip -Z1 NoyaVPN-Kotlin.apk | grep -E '(^|/)(libovpnexec|libovpn3|libwg|libwg-quick)\.so$'; then
             echo "A GPL-licensed VPN engine binary was found in the APK." >&2
             exit 1
           fi
