@@ -47,14 +47,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 
-    // The OpenVPN engine runs libovpnexec.so as its own process, so native
-    // libraries must be extracted to disk at install time.
     packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
         resources {
             excludes += setOf(
                 "/META-INF/{AL2.0,LGPL2.1}",
@@ -87,8 +83,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // OpenVPN engine (ics-openvpn fork, OpenVPN 2.7 + OpenSSL 3.5). Pinned to a commit.
-    implementation("com.github.nizwar:openvpn_library:ccd61bc39b")
+    // OpenVPN is delegated to the separately installed OpenVPN for Android app
+    // through its Apache-2.0 remote API. No GPL OpenVPN engine is bundled.
     // WireGuard (official userspace GoBackend).
     implementation("com.wireguard.android:tunnel:1.0.20251231")
 
