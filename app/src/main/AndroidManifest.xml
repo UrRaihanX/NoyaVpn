@@ -41,16 +41,5 @@
         <service
             android:name=".vpn.StatusService"
             android:exported="false"
-            android:foregroundServiceType="systemExempted" />
-
-        <!-- The OpenVPN engine's own VpnService already posts its notification; the
-             library manifest declares no foreground service type, which Android 14+
-             requires, so it is added here. -->
-        <service
-            android:name=""
-            android:exported="true"
-            android:foregroundServiceType="systemExempted"
-            android:permission="android.permission.BIND_VPN_SERVICE"
-            tools:node="merge" />
-    </application>
+            android:foregroundServiceType="systemExempted" /></application>
 </manifest>
