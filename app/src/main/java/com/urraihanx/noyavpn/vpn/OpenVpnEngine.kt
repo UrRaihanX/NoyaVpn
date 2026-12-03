@@ -36,6 +36,14 @@ class OpenVpnEngine(context: Context) : VpnEngine {
     private var awaitingPermissionReturn = false
     private var pendingConfig: String? = null
     private var started = false
+    private val connectionTimeout = Runnable {
+        if (started) {
+            runCatching { api?.disconnect() }
+            started = false
+            emitFailure("OpenVPN connection timed out.")
+            emitStage(Stage.IDLE, "", intended = true)
+        }
+    }
 
     private val callback = object : IOpenVPNStatusCallback.Stub() {
         override fun newStatus(uuid: String?, state: String?, message: String?, level: String?) {
@@ -135,6 +143,8 @@ class OpenVpnEngine(context: Context) : VpnEngine {
             service.startVPN(config)
             started = true
             pendingConfig = null
+            main.removeCallbacks(connectionTimeout)
+            main.postDelayed(connectionTimeout, CONNECTION_TIMEOUT_MS)
             emitStage(Stage.CONNECTING, "Starting external OpenVPN tunnel")
         } catch (e: Exception) {
             Log.e(TAG, "External OpenVPN start failed", e)
@@ -158,6 +168,7 @@ class OpenVpnEngine(context: Context) : VpnEngine {
         main.post {
             pendingConfig = null
             awaitingPermissionReturn = false
+            main.removeCallbacks(connectionTimeout)
             try {
                 api?.unregisterStatusCallback(callback)
                 api?.disconnect()
@@ -171,13 +182,17 @@ class OpenVpnEngine(context: Context) : VpnEngine {
 
     private fun handleStatus(state: String, message: String, level: String) {
         if (state == "AUTH_FAILED" || level.contains("AUTH_FAILED")) {
+            main.removeCallbacks(connectionTimeout)
             emitFailure(message.ifBlank { "OpenVPN authentication failed." }, ErrorKind.AUTH)
             emitStage(Stage.IDLE, "", intended = true)
             started = false
             return
         }
         when (state.uppercase()) {
-            "CONNECTED" -> emitStage(Stage.CONNECTED, "Traffic is going through the tunnel")
+            "CONNECTED" -> {
+                main.removeCallbacks(connectionTimeout)
+                emitStage(Stage.CONNECTED, "Traffic is going through the tunnel")
+            }
             "CONNECTING", "WAIT", "RESOLVE", "TCP_CONNECT", "UDP_CONNECT", "ASSIGN_IP",
             "ADD_ROUTES", "GET_CONFIG", "VPN_GENERATE_CONFIG" ->
                 emitStage(Stage.CONNECTING, message.ifBlank { "Connecting to OpenVPN server" })
@@ -186,6 +201,7 @@ class OpenVpnEngine(context: Context) : VpnEngine {
             "RECONNECTING", "CONNECTRETRY", "NONETWORK" ->
                 emitStage(Stage.RECONNECTING, message.ifBlank { "Reconnecting" })
             "DISCONNECTED", "NOPROCESS" -> {
+                main.removeCallbacks(connectionTimeout)
                 started = false
                 emitStage(Stage.IDLE, "", intended = false)
             }
@@ -224,5 +240,6 @@ class OpenVpnEngine(context: Context) : VpnEngine {
     private companion object {
         const val TAG = "NoyaVpnOpenVpnApi"
         const val PROVIDER_PACKAGE = "de.blinkt.openvpn"
+        const val CONNECTION_TIMEOUT_MS = 45_000L
     }
 }
