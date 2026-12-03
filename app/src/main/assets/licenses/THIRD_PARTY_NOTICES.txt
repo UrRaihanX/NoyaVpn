@@ -25,7 +25,7 @@ components and interfaces retain their own licenses.
 - NoyaVPN communicates with the separately installed OpenVPN for Android app using its documented AIDL remote API.
 - The remoteExample API interface is distributed under Apache License 2.0; the upstream APIVpnProfile interface source explicitly states that it is exempt from GPLv2.
 - Source: https://github.com/schwabe/ics-openvpn/tree/master/remoteExample
-- License: Apache License 2.0. See https://www.apache.org/licenses/LICENSE-2.0.
+- License: Apache License 2.0. See `LICENSE-APACHE-2.0` and https://www.apache.org/licenses/LICENSE-2.0.
 
 ## JetBrains Mono fonts
 - License: SIL Open Font License 1.1
