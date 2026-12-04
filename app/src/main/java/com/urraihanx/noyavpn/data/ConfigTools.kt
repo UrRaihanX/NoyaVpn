@@ -1,5 +1,8 @@
 package com.urraihanx.noyavpn.data
 
+import java.net.Inet6Address
+import java.net.InetAddress
+
 /** Pure helpers for .ovpn and WireGuard .conf text. No Android dependencies. */
 object ConfigTools {
 
@@ -164,7 +167,10 @@ object ConfigTools {
         // A colon forces the JDK's literal IPv6 parser path; hostnames are never resolved.
         // Zone identifiers are deliberately excluded because DNS resolvers must be global literals.
         if (v.length <= 39 && ':' in v && '%' !in v && Regex("^[0-9a-fA-F:.]+$").matches(v)) {
-            return runCatching { InetAddress.getByName(v) is Inet6Address }.getOrDefault(false)
+            return runCatching {
+                val address = InetAddress.getByName(v) as? Inet6Address ?: return false
+                !address.isAnyLocalAddress && !address.isLoopbackAddress
+            }.getOrDefault(false)
         }
         return false
     }
