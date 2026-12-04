@@ -124,7 +124,7 @@ fun HomeScreen(
                 prefs.transportPreference.takeIf { it != TransportPreference.AUTO }?.label,
             ).joinToString(" \u00B7 ")
             Text(
-                if (pref.isEmpty()) "Smart Fastest" else "Smart Fastest \u00B7 $pref",
+                if (pref.isEmpty()) "Find fastest server" else "Find fastest server \u00B7 $pref",
                 color = if (vpn.isIdle) Ov.accent else Ov.faint,
             )
         }
