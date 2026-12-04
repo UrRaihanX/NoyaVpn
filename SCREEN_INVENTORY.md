@@ -29,7 +29,7 @@ The app uses a four-item Material 3 bottom navigation bar. Settings subpages are
 | Home | `ui/HomeScreen.kt` | NoyaVPN brand row, connection status, large custom connect dial, session timer, selected server card, Smart Fastest action, traffic totals/speed graph and error banner. | Full visual redesign; preserve all state-driven connection actions and live values. |
 | Locations | `ui/LocationsScreen.kt` | Server/country counts, latency test and refresh actions, server search, transport tabs, protocol/favorites filters, expandable country groups, server rows, latency indicator, favorite/import removal actions. | Full information hierarchy and list redesign; preserve filters, selection, favorites, refresh and latency behavior. |
 | Activity | `ui/ActivityScreen.kt` | Live session summary when connected, total sessions/time/data, session history and clear-history action. | Redesign statistics and history; add clear confirmation before destructive action. |
-| Settings hub | `ui/SettingsScreen.kt` | Connection settings summary, pending reconnect banner, protocol/DNS/split-tunnel navigation, auto reconnect, appearance, profile import and About information. | Reorganize groups and visual hierarchy; keep current settings and import behavior. |
+| Settings hub | `ui/SettingsScreen.kt` | Connection settings summary, pending reconnect banner, protocol/DNS/split-tunnel navigation, auto reconnect, appearance, profile import, Privacy & data and About navigation. | Reorganize groups and visual hierarchy; keep current settings and import behavior. |
 | Protocol | `ui/SettingsScreen.kt` | Automatic/OpenVPN/WireGuard selection and Automatic/UDP/TCP transport selection, with server counts and explanatory copy. | Clarify the effect of each preference and unavailable protocol states. |
 | Custom DNS | `ui/SettingsScreen.kt` | DNS off, Cloudflare, Google, Quad9, AdGuard and custom IPv4/IPv6 fields; active resolver summary and reconnect hint. | Improve field validation, helper/error feedback and applied/pending state. |
 | Split tunneling | `ui/SettingsScreen.kt` | Off, bypass selected apps, or only selected apps; app search, installed-app list and selection checkboxes. | Improve mode explanation, selected-app count, empty/loading states and touch targets. |
@@ -57,7 +57,7 @@ These are states within Home, not separate navigation destinations.
 - Notification permission is requested on Android 13+.
 - No dedicated app-owned server-details destination or onboarding flow was identified in the inspected screen/navigation sources.
 - No dedicated server-details bottom sheet or full-screen server-detail page was identified.
-- The current About content is a small section in the Settings hub, not a separate About screen.
+- Dedicated About and Privacy & data pages now live inside Settings navigation.
 
 ## 5. Requested screens/features not present as distinct current screens
 
