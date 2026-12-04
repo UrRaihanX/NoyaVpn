@@ -57,6 +57,7 @@ fun AppRoot(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.HUB) }
     val snackbar = remember { SnackbarHostState() }
+    val animationsEnabled = LocalAnimations.current
 
     LaunchedEffect(list.message) {
         val msg = list.message ?: return@LaunchedEffect
@@ -101,7 +102,7 @@ fun AppRoot(
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
-                if (LocalAnimations.current) fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                if (animationsEnabled) fadeIn(tween(220)) togetherWith fadeOut(tween(140))
                 else EnterTransition.None togetherWith ExitTransition.None
             },
             label = "tabs",
