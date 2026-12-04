@@ -530,7 +530,9 @@ private fun AppearancePage(prefs: Prefs, vm: MainViewModel, onBack: () -> Unit) 
                     val swatch = if (Ov.isDark) option.onDark else option.onLight
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier\n                            .semantics { this.selected = selected; contentDescription = "${option.label} accent" }\n                            .clickable(role = Role.Button, onClickLabel = "Select ${option.label} accent", onClick = { vm.setAccent(option.key) }),
+                        modifier = Modifier
+                            .semantics { this.selected = selected; contentDescription = "${option.label} accent" }
+                            .clickable(role = Role.Button, onClickLabel = "Select ${option.label} accent", onClick = { vm.setAccent(option.key) }),
                     ) {
                         Box(
                             Modifier
