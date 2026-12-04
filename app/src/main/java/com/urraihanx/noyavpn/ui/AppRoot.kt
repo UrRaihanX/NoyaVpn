@@ -1,6 +1,8 @@
 package com.urraihanx.noyavpn.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,6 +57,7 @@ fun AppRoot(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.HUB) }
     val snackbar = remember { SnackbarHostState() }
+    val animationsEnabled = LocalAnimations.current
 
     LaunchedEffect(list.message) {
         val msg = list.message ?: return@LaunchedEffect
@@ -98,7 +101,10 @@ fun AppRoot(
     ) { padding ->
         AnimatedContent(
             targetState = tab,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
+            transitionSpec = {
+                if (animationsEnabled) fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                else EnterTransition.None togetherWith ExitTransition.None
+            },
             label = "tabs",
             modifier = Modifier
                 .fillMaxSize()

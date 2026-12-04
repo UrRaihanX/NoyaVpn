@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -52,6 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.urraihanx.noyavpn.BuildConfig
@@ -65,7 +71,7 @@ import com.urraihanx.noyavpn.data.TransportPreference
 import com.urraihanx.noyavpn.data.VpnPreference
 import com.urraihanx.noyavpn.data.VpnType
 
-enum class SettingsPage { HUB, PROTOCOL, DNS, SPLIT, APPEARANCE }
+enum class SettingsPage { HUB, PROTOCOL, DNS, SPLIT, APPEARANCE, PRIVACY, ABOUT }
 
 @Composable
 fun SettingsScreen(
@@ -85,6 +91,8 @@ fun SettingsScreen(
             SettingsPage.DNS -> DnsPage(prefs, list, vm, back)
             SettingsPage.SPLIT -> SplitPage(prefs, list, vm, back)
             SettingsPage.APPEARANCE -> AppearancePage(prefs, vm, back)
+            SettingsPage.PRIVACY -> PrivacyPage(back)
+            SettingsPage.ABOUT -> AboutPage(back)
         }
     }
 }
@@ -168,15 +176,17 @@ private fun Hub(
             }
         }
 
-        SectionLabel("About")
+        SectionLabel("Privacy")
         Panel {
-            Column(Modifier.padding(16.dp)) {
-                Text("NoyaVPN ${BuildConfig.VERSION_NAME}", color = Ov.text, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "OpenVPN and WireGuard. Servers sync from UrRaihanX/NoyaVpnServer.",
-                    color = Ov.faint,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            NavRow(Icons.Filled.Lock, "Privacy & data", "VPN permission and information stored on this device") {
+                onPage(SettingsPage.PRIVACY)
+            }
+        }
+
+        SectionLabel("App")
+        Panel {
+            NavRow(Icons.Filled.Info, "About NoyaVPN", "Version, VPN engines and server source") {
+                onPage(SettingsPage.ABOUT)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -520,7 +530,9 @@ private fun AppearancePage(prefs: Prefs, vm: MainViewModel, onBack: () -> Unit) 
                     val swatch = if (Ov.isDark) option.onDark else option.onLight
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { vm.setAccent(option.key) },
+                        modifier = Modifier
+                            .semantics { this.selected = selected; contentDescription = "${option.label} accent" }
+                            .clickable(role = Role.Button, onClickLabel = "Select ${option.label} accent", onClick = { vm.setAccent(option.key) }),
                     ) {
                         Box(
                             Modifier
@@ -545,12 +557,128 @@ private fun AppearancePage(prefs: Prefs, vm: MainViewModel, onBack: () -> Unit) 
         SectionLabel("Motion")
         Panel {
             SwitchRow(
-                title = "Animations",
-                subtitle = "Pulsing rings on the connect button and halo effects. Turn off to save battery.",
+                title = "Ambient animations",
+                subtitle = "Turn off pulsing connection effects and animated page transitions.",
                 checked = prefs.animations,
                 onChange = vm::setAnimations,
             )
         }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+// ---- about ----------------------------------------------------------------
+
+@Composable
+private fun AboutPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader("About NoyaVPN", onBack)
+
+        Panel(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text("NoyaVPN", color = Ov.text, style = MaterialTheme.typography.headlineMedium)
+                Text("Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "A native Android VPN client with OpenVPN and WireGuard support.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        SectionLabel("VPN engines")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("OpenVPN", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("ics-openvpn-based engine. Distributed under GPL-2.0 terms.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+                RowDivider()
+                Text("WireGuard", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Official WireGuard userspace GoBackend integration.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        SectionLabel("Server source")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("UrRaihanX/OneVpnServer", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Server metadata and configuration profiles are synchronized from this repository.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        SectionLabel("Network controls")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("DNS", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Resolver preferences are applied when the next VPN tunnel starts.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+                RowDivider()
+                Text("Split tunneling", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Choose which installed apps use the VPN tunnel. The selected mode and app list are stored on this device.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+@Composable
+private fun PrivacyPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader("Privacy & data", onBack)
+
+        Panel(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Android VPN permission", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Android manages VPN authorization. The system permission flow is shown before the app starts a tunnel.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        SectionLabel("Stored on this device")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("App preferences", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Your selected server, favorites, protocol, DNS, split-tunneling and appearance preferences are saved in app preferences.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                RowDivider()
+                Text("Session history", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "The app keeps up to 50 completed VPN sessions on this device. You can review or clear them in Activity.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                RowDivider()
+                Text("Server profiles", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Downloaded and imported VPN profiles are cached in the app's private storage so they can be used for connections.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        SectionLabel("Connection settings")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("DNS and split tunneling", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Custom DNS and app-routing preferences are applied when the next tunnel starts. Split tunneling changes which apps are routed through the selected VPN.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        Hint(
+            "The privacy properties of a VPN connection also depend on the VPN server operator and the profile you choose. This page describes NoyaVPN's local app behavior, not a no-logs or anonymity guarantee.",
+        )
         Spacer(Modifier.height(24.dp))
     }
 }

@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "redesign/**"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace --no-daemon
 
       - name: Build release APK
         run: ./gradlew assembleRelease --stacktrace --no-daemon
