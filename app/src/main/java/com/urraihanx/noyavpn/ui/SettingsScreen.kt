@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -66,7 +67,7 @@ import com.urraihanx.noyavpn.data.TransportPreference
 import com.urraihanx.noyavpn.data.VpnPreference
 import com.urraihanx.noyavpn.data.VpnType
 
-enum class SettingsPage { HUB, PROTOCOL, DNS, SPLIT, APPEARANCE, ABOUT }
+enum class SettingsPage { HUB, PROTOCOL, DNS, SPLIT, APPEARANCE, PRIVACY, ABOUT }
 
 @Composable
 fun SettingsScreen(
@@ -86,6 +87,7 @@ fun SettingsScreen(
             SettingsPage.DNS -> DnsPage(prefs, list, vm, back)
             SettingsPage.SPLIT -> SplitPage(prefs, list, vm, back)
             SettingsPage.APPEARANCE -> AppearancePage(prefs, vm, back)
+            SettingsPage.PRIVACY -> PrivacyPage(back)
             SettingsPage.ABOUT -> AboutPage(back)
         }
     }
@@ -167,6 +169,13 @@ private fun Hub(
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Text("  Import .conf / .ovpn", style = MaterialTheme.typography.labelLarge)
                 }
+            }
+        }
+
+        SectionLabel("Privacy")
+        Panel {
+            NavRow(Icons.Filled.Lock, "Privacy & data", "VPN permission and information stored on this device") {
+                onPage(SettingsPage.PRIVACY)
             }
         }
 
@@ -602,6 +611,68 @@ private fun AboutPage(onBack: () -> Unit) {
                 Text("Choose which installed apps use the VPN tunnel. The selected mode and app list are stored on this device.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+@Composable
+private fun PrivacyPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader("Privacy & data", onBack)
+
+        Panel(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Android VPN permission", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Android manages VPN authorization. The system permission flow is shown before the app starts a tunnel.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        SectionLabel("Stored on this device")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("App preferences", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Your selected server, favorites, protocol, DNS, split-tunneling and appearance preferences are saved in app preferences.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                RowDivider()
+                Text("Session history", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "The app keeps up to 50 completed VPN sessions on this device. You can review or clear them in Activity.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                RowDivider()
+                Text("Server profiles", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Downloaded and imported VPN profiles are cached in the app's private storage so they can be used for connections.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        SectionLabel("Connection settings")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("DNS and split tunneling", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Custom DNS and app-routing preferences are applied when the next tunnel starts. Split tunneling changes which apps are routed through the selected VPN.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        Hint(
+            "The privacy properties of a VPN connection also depend on the VPN server operator and the profile you choose. This page describes NoyaVPN's local app behavior, not a no-logs or anonymity guarantee.",
+        )
         Spacer(Modifier.height(24.dp))
     }
 }
