@@ -54,6 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.urraihanx.noyavpn.BuildConfig
@@ -526,7 +530,7 @@ private fun AppearancePage(prefs: Prefs, vm: MainViewModel, onBack: () -> Unit) 
                     val swatch = if (Ov.isDark) option.onDark else option.onLight
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { vm.setAccent(option.key) },
+                        modifier = Modifier\n                            .semantics { this.selected = selected; contentDescription = "${option.label} accent" }\n                            .clickable(role = Role.Button, onClickLabel = "Select ${option.label} accent", onClick = { vm.setAccent(option.key) }),
                     ) {
                         Box(
                             Modifier
