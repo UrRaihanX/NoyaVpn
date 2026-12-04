@@ -65,11 +65,11 @@ These are states within Home, not separate navigation destinations.
 |---|---|---|
 | Splash screen | No custom Compose splash screen identified. Android launch theme exists. | Use Android SplashScreen API/native launch theme; avoid adding a fake delay. |
 | Onboarding | Not present. | Add only if it explains permission, server selection and connection in a short, skippable flow. |
-| Server details | Not present as a distinct screen. | Add an optional detail sheet/page for real server metadata, protocol, endpoint and measured reachability. |
+| Server details | Added as a real-data bottom sheet from server rows. | Shows country/city, server name, protocol, transport, host, port, measured reachability and source; Connect/Switch calls the existing controller. |
 | Country and city detail pages | Country groups exist inline; no separate country/city pages. | Keep browsing fast; use expandable groups or drill-in only if the dataset justifies it. |
 | Connection statistics page | Activity tab shows live session and history, but not a dedicated detailed session view. | Improve Activity and optionally add session detail if the data model supports it. |
-| Security and privacy page | No dedicated page identified. | Do not invent security claims; add only accurate, explainable controls and disclosures. |
-| About page | About section exists inside Settings hub. | Expand into a dedicated page only if version, licenses, acknowledgements and support links are needed. |
+| Privacy & data | Added as a dedicated information page. | Describes Android VPN authorization, local preferences/history/profile storage and next-connect behavior. It explicitly avoids no-logs/anonymity claims. |
+| About page | Added as a dedicated Settings page. | Shows app version, actual OpenVPN/WireGuard engine descriptions and the OneVpnServer data source. |
 | Dedicated error/loading pages | Inline banners, progress indicators, empty states and snackbars exist. | Standardize component treatment and copy; do not replace with fake states. |
 
 ## 6. Important interactions to preserve
@@ -102,4 +102,4 @@ These are states within Home, not separate navigation destinations.
 7. Missing About/onboarding/server-detail surfaces only where approved and supported by real app data.
 8. Dialogs, empty/loading/error states, accessibility and reduced-motion pass.
 
-**Inventory conclusion:** the app already has the core operational screens. The redesign must cover all four tabs and five Settings pages, while clearly separating existing functionality from proposed new surfaces.
+**Inventory conclusion:** the redesign branch now includes the four core tabs, existing settings pages, a dedicated About page, a privacy/data page and a server-details bottom sheet. Splash remains Android's native launch experience; no artificial splash delay or compulsory onboarding screen was added.
