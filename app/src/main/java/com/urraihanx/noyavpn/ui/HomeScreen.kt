@@ -159,13 +159,13 @@ private fun StatusHeader(vpn: VpnUiState) {
         label = "status",
     ) { stage ->
         val (title, color) = when (stage) {
-            Stage.IDLE -> "NOT PROTECTED" to Ov.dim
-            Stage.PREPARING -> "PREPARING" to Ov.accent
-            Stage.CONNECTING -> "CONNECTING" to Ov.accent
-            Stage.AUTHENTICATING -> "AUTHENTICATING" to Ov.accent
-            Stage.RECONNECTING -> "RECONNECTING" to Ov.amber
-            Stage.CONNECTED -> "PROTECTED" to Ov.emerald
-            Stage.DISCONNECTING -> "DISCONNECTING" to Ov.amber
+            Stage.IDLE -> "Not protected" to Ov.dim
+            Stage.PREPARING -> "Preparing" to Ov.accent
+            Stage.CONNECTING -> "Connecting" to Ov.accent
+            Stage.AUTHENTICATING -> "Authenticating" to Ov.accent
+            Stage.RECONNECTING -> "Reconnecting" to Ov.amber
+            Stage.CONNECTED -> "Protected" to Ov.emerald
+            Stage.DISCONNECTING -> "Disconnecting" to Ov.amber
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
@@ -173,7 +173,7 @@ private fun StatusHeader(vpn: VpnUiState) {
                 color = color,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp,
+                letterSpacing = 0.4.sp,
             )
             val detail = when {
                 vpn.detail.isNotEmpty() -> vpn.detail
