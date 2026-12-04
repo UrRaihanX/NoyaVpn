@@ -3,7 +3,7 @@
 **Branch:** `redesign/complete-ui-ux`  
 **Pull request:** [#1 Complete NoyaVPN UI/UX redesign](https://github.com/UrRaihanX/NoyaVpn/pull/1)  
 **Base:** `main`  
-**Current implementation commit:** `8c4858f9ee462223a0e3aacf8f986e163f88829e`
+**Current implementation commit:** `1d68b4446e51d14a7298de7060e31a9ad9d5fe53`
 
 ## Phase status
 
@@ -13,7 +13,7 @@
 | 2. Design system | Complete | `DESIGN_SYSTEM.md`, semantic dark/light/AMOLED tokens, typography and spacing |
 | 3. Screen redesign | Implemented | Home, Locations, Activity, Settings, server details, About and Privacy & data |
 | 4. Motion and interactions | Implemented | State-driven dial, press spring, country expansion, Material bottom sheet/dialog, reduced ambient/page motion |
-| 5. QA and build | Partially verified | DNS unit tests and release APK build passed on commit `4d899103c2f97255ecf6f0d6e1d8d3033faa8abb`; final commit build is running in GitHub Actions |
+| 5. QA and build | Partially verified | DNS unit tests and release APK build passed on commit `aa6a66cfc38d8227e2cd9b835df55abcca2348f7`; the final spring-motion refinement is being verified in GitHub Actions run #42 |
 
 ## Screen coverage
 
@@ -35,8 +35,8 @@ The only non-UI behavior fix is stricter IPv6 DNS literal validation in `ConfigT
 
 ### Verified
 - GitHub Actions unit tests passed.
-- Release APK build and artifact upload passed on commit `4d899103c2f97255ecf6f0d6e1d8d3033faa8abb`.
-- APK artifact: `NoyaVPN-Kotlin-APK`, 22,107,588 bytes.
+- Release APK build and artifact upload passed on commit `aa6a66cfc38d8227e2cd9b835df55abcca2348f7`.
+- APK artifact: `NoyaVPN-Kotlin-APK`, 22,107,370 bytes.
 - CI workflow now runs `testDebugUnitTest` before `assembleRelease` on `main` and `redesign/**` branches.
 
 ### Still required
