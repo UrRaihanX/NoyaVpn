@@ -161,8 +161,10 @@ object ConfigTools {
         if (v.isEmpty()) return false
         val octet = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)"
         if (Regex("^$octet(\\.$octet){3}$").matches(v)) return v != "0.0.0.0"
-        if (v.length <= 39 && v.count { it == ':' } in 2..7 && Regex("^[0-9a-fA-F:]+$").matches(v)) {
-            return !v.contains(":::")
+        // A colon forces the JDK's literal IPv6 parser path; hostnames are never resolved.
+        // Zone identifiers are deliberately excluded because DNS resolvers must be global literals.
+        if (v.length <= 39 && ':' in v && '%' !in v && Regex("^[0-9a-fA-F:.]+$").matches(v)) {
+            return runCatching { InetAddress.getByName(v) is Inet6Address }.getOrDefault(false)
         }
         return false
     }
