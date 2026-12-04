@@ -13,14 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.AlertDialog\nimport androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf\nimport androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +48,22 @@ fun ActivityScreen(
             delay(1000)
         }
     }
-    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }\n    var showClearConfirmation by remember { mutableStateOf(false) }\n\n    if (showClearConfirmation) {\n        AlertDialog(\n            onDismissRequest = { showClearConfirmation = false },\n            title = { Text("Clear session history?") },\n            text = { Text("This removes the saved session records from this device. Your active VPN connection will not be affected.") },\n            confirmButton = {\n                TextButton(onClick = { vm.clearHistory(); showClearConfirmation = false }) {\n                    Text("Clear history", color = Ov.alert)\n                }\n            },\n            dismissButton = { TextButton(onClick = { showClearConfirmation = false }) { Text("Cancel") } },\n        )\n    }
+    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
+    var showClearConfirmation by remember { mutableStateOf(false) }
+
+    if (showClearConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmation = false },
+            title = { Text("Clear session history?") },
+            text = { Text("This removes the saved session records from this device. Your active VPN connection will not be affected.") },
+            confirmButton = {
+                TextButton(onClick = { vm.clearHistory(); showClearConfirmation = false }) {
+                    Text("Clear history", color = Ov.alert)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showClearConfirmation = false }) { Text("Cancel") } },
+        )
+    }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         item { PageHeader("Activity", onBack = null) }
