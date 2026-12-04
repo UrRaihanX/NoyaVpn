@@ -26,7 +26,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Dns\nimport androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -84,7 +85,8 @@ fun SettingsScreen(
             SettingsPage.PROTOCOL -> ProtocolPage(prefs, list, vm, back)
             SettingsPage.DNS -> DnsPage(prefs, list, vm, back)
             SettingsPage.SPLIT -> SplitPage(prefs, list, vm, back)
-            SettingsPage.APPEARANCE -> AppearancePage(prefs, vm, back)\n            SettingsPage.ABOUT -> AboutPage(back)
+            SettingsPage.APPEARANCE -> AppearancePage(prefs, vm, back)
+            SettingsPage.ABOUT -> AboutPage(back)
         }
     }
 }
