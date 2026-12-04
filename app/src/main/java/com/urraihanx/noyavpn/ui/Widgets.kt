@@ -31,6 +31,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.urraihanx.noyavpn.vpn.Stage
@@ -101,9 +105,19 @@ fun ConnectDial(
     Box(
         modifier = modifier
             .size(size)
+            .semantics {
+                contentDescription = "VPN connection control"
+                stateDescription = when {
+                    connected -> "Connected. Tap to disconnect"
+                    busy -> "Connecting. Tap to disconnect"
+                    else -> "Disconnected. Tap to connect"
+                }
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
+                role = Role.Button,
+                onClickLabel = if (stage == Stage.IDLE) "Connect VPN" else "Disconnect VPN",
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
