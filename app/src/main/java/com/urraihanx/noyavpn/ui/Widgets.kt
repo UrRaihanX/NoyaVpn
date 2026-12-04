@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,6 +79,13 @@ fun ConnectDial(
     val animate = LocalAnimations.current
     val connected = stage == Stage.CONNECTED
     val busy = stage != Stage.IDLE && !connected
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = tween(140),
+        label = "dialPress",
+    )
 
     val ring by animateColorAsState(
         targetValue = when {
@@ -105,6 +114,7 @@ fun ConnectDial(
     Box(
         modifier = modifier
             .size(size)
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .semantics {
                 contentDescription = "VPN connection control"
                 stateDescription = when {
@@ -114,7 +124,7 @@ fun ConnectDial(
                 }
             }
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
                 onClickLabel = if (stage == Stage.IDLE) "Connect VPN" else "Disconnect VPN",
