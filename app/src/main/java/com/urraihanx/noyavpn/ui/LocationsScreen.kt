@@ -280,7 +280,8 @@ private fun TransportTabs(current: TransportFilter, onSelect: (TransportFilter) 
             Box(
                 Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(48.dp)
+                    .semantics { this.selected = selected; contentDescription = "${t.label} transport filter" }
                     .background(if (selected) Ov.accent.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(10.dp))
                     .border(1.dp, if (selected) Ov.accent else Color.Transparent, RoundedCornerShape(10.dp))
                     .clickable(role = Role.Button, onClickLabel = "Filter by ${t.label}", onClick = { onSelect(t) }),
@@ -361,7 +362,15 @@ private fun CountryCard(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onToggle)
+                    .semantics {
+                        contentDescription = "${group.country}, ${group.servers.size} servers"
+                        stateDescription = if (expanded) "Expanded" else "Collapsed"
+                    }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (expanded) "Collapse ${group.country}" else "Expand ${group.country}",
+                        onClick = onToggle,
+                    )
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -452,7 +461,7 @@ private fun ServerDetailsSheet(
         ServerDetailLine("Country", server.country)
         ServerDetailLine("Host", server.host.ifBlank { "Not provided" })
         ServerDetailLine("Port", server.port.takeIf { it > 0 }?.toString() ?: "Profile managed")
-        ServerDetailLine("Measured latency", server.pingMs?.let { "$it ms" } ?: "Not measured")
+        ServerDetailLine("Reachability probe", server.pingMs?.let { "$it ms" } ?: "Not measured")
         ServerDetailLine("Source", server.source.ifBlank { if (server.imported) "Imported profile" else "Server list" })
         Spacer(Modifier.height(18.dp))
         Button(
@@ -510,7 +519,11 @@ private fun ServerRow(
         Modifier
             .fillMaxWidth()
             .background(if (active) Ov.accent.copy(alpha = 0.08f) else Color.Transparent)
-            .clickable(onClick = onClick)
+            .semantics {
+                contentDescription = "${server.city.ifBlank { server.country }}, ${server.vpnType.label} server"
+                stateDescription = when { connected -> "Connected"; active -> "Selected"; else -> "Not selected" }
+            }
+            .clickable(role = Role.Button, onClickLabel = "View ${server.name} details", onClick = onClick)
             .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
