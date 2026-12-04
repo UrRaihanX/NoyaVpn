@@ -1,6 +1,8 @@
 package com.urraihanx.noyavpn.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -98,7 +100,7 @@ fun AppRoot(
     ) { padding ->
         AnimatedContent(
             targetState = tab,
-            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
+            transitionSpec = {\n                if (LocalAnimations.current) fadeIn(tween(220)) togetherWith fadeOut(tween(140))\n                else EnterTransition.None togetherWith ExitTransition.None\n            },
             label = "tabs",
             modifier = Modifier
                 .fillMaxSize()
