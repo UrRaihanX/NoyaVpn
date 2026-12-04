@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -44,11 +46,17 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -94,6 +102,7 @@ fun LocationsScreen(
     }
     val searching = list.query.isNotBlank()
     val activeId = vpn.server?.id ?: prefs.selectedId
+    var detailServer by remember { mutableStateOf<Server?>(null) }
 
     Column(modifier.fillMaxSize()) {
         Header(
@@ -144,15 +153,33 @@ fun LocationsScreen(
                         connectedId = if (vpn.isConnected) vpn.server?.id else null,
                         favorites = prefs.favorites,
                         onToggle = { vm.toggleCountry(group.key) },
-                        onPick = { server ->
-                            vm.connect(server)
-                            onConnected()
-                        },
+                        onPick = { server -> detailServer = server },
                         onFavorite = vm::toggleFavorite,
                         onRemove = vm::removeImported,
                     )
                 }
             }
+        }
+    }
+
+    detailServer?.let { server ->
+        ModalBottomSheet(
+            onDismissRequest = { detailServer = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Ov.surface,
+            contentColor = Ov.text,
+        ) {
+            ServerDetailsSheet(
+                server = server,
+                connected = vpn.isConnected && vpn.server?.id == server.id,
+                busy = vpn.isBusy,
+                onConnect = {
+                    vm.connect(server)
+                    detailServer = null
+                    onConnected()
+                },
+                onDismiss = { detailServer = null },
+            )
         }
     }
 }
@@ -376,6 +403,95 @@ private fun CountryCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ServerDetailsSheet(
+    server: Server,
+    connected: Boolean,
+    busy: Boolean,
+    onConnect: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 28.dp),
+    ) {
+        Text(
+            "${server.flag}  ${server.city.ifBlank { server.country }}",
+            color = Ov.text,
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(
+            server.name,
+            color = Ov.dim,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(
+            Modifier.padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProtocolBadge(server)
+            Text(
+                server.transport,
+                color = Ov.dim,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (server.imported) {
+                Text("Imported", color = Ov.amber, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        ServerDetailLine("Country", server.country)
+        ServerDetailLine("Host", server.host.ifBlank { "Not provided" })
+        ServerDetailLine("Port", server.port.takeIf { it > 0 }?.toString() ?: "Profile managed")
+        ServerDetailLine("Measured latency", server.pingMs?.let { "$it ms" } ?: "Not measured")
+        ServerDetailLine("Source", server.source.ifBlank { if (server.imported) "Imported profile" else "Server list" })
+        Spacer(Modifier.height(18.dp))
+        Button(
+            onClick = onConnect,
+            enabled = !connected && !busy,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Ov.accent,
+                contentColor = Ov.onAccent,
+                disabledContainerColor = Ov.raised,
+                disabledContentColor = Ov.dim,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                when {
+                    connected -> "Currently connected"
+                    busy -> "Connection in progress"
+                    vpnLabel(server) -> "Connect to this server"
+                    else -> "Switch to this server"
+                },
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Close", color = Ov.dim)
+        }
+    }
+}
+
+private fun vpnLabel(server: Server): Boolean = !server.imported
+
+@Composable
+private fun ServerDetailLine(label: String, value: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(label, color = Ov.faint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.9f))
+        Text(value, color = Ov.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1.1f), textAlign = TextAlign.End)
     }
 }
 
