@@ -26,7 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Dns\nimport androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -65,7 +65,7 @@ import com.urraihanx.noyavpn.data.TransportPreference
 import com.urraihanx.noyavpn.data.VpnPreference
 import com.urraihanx.noyavpn.data.VpnType
 
-enum class SettingsPage { HUB, PROTOCOL, DNS, SPLIT, APPEARANCE }
+enum class SettingsPage { HUB, PROTOCOL, DNS, SPLIT, APPEARANCE, ABOUT }
 
 @Composable
 fun SettingsScreen(
@@ -84,7 +84,7 @@ fun SettingsScreen(
             SettingsPage.PROTOCOL -> ProtocolPage(prefs, list, vm, back)
             SettingsPage.DNS -> DnsPage(prefs, list, vm, back)
             SettingsPage.SPLIT -> SplitPage(prefs, list, vm, back)
-            SettingsPage.APPEARANCE -> AppearancePage(prefs, vm, back)
+            SettingsPage.APPEARANCE -> AppearancePage(prefs, vm, back)\n            SettingsPage.ABOUT -> AboutPage(back)
         }
     }
 }
@@ -168,15 +168,10 @@ private fun Hub(
             }
         }
 
-        SectionLabel("About")
+        SectionLabel("App")
         Panel {
-            Column(Modifier.padding(16.dp)) {
-                Text("NoyaVPN ${BuildConfig.VERSION_NAME}", color = Ov.text, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "OpenVPN and WireGuard. Servers sync from UrRaihanX/NoyaVpnServer.",
-                    color = Ov.faint,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            NavRow(Icons.Filled.Info, "About NoyaVPN", "Version, VPN engines and server source") {
+                onPage(SettingsPage.ABOUT)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -545,11 +540,65 @@ private fun AppearancePage(prefs: Prefs, vm: MainViewModel, onBack: () -> Unit) 
         SectionLabel("Motion")
         Panel {
             SwitchRow(
-                title = "Animations",
-                subtitle = "Pulsing rings on the connect button and halo effects. Turn off to save battery.",
+                title = "Ambient animations",
+                subtitle = "Turn off pulsing connection effects and animated page transitions.",
                 checked = prefs.animations,
                 onChange = vm::setAnimations,
             )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+
+// ---- about ----------------------------------------------------------------
+
+@Composable
+private fun AboutPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageHeader("About NoyaVPN", onBack)
+
+        Panel(Modifier.padding(top = 8.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text("NoyaVPN", color = Ov.text, style = MaterialTheme.typography.headlineMedium)
+                Text("Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "A native Android VPN client with OpenVPN and WireGuard support.",
+                    color = Ov.dim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        SectionLabel("VPN engines")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("OpenVPN", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("ics-openvpn-based engine. Distributed under GPL-2.0 terms.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+                RowDivider()
+                Text("WireGuard", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Official WireGuard userspace GoBackend integration.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        SectionLabel("Server source")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("UrRaihanX/OneVpnServer", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Server metadata and configuration profiles are synchronized from this repository.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        SectionLabel("Network controls")
+        Panel {
+            Column(Modifier.padding(16.dp)) {
+                Text("DNS", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Resolver preferences are applied when the next VPN tunnel starts.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+                RowDivider()
+                Text("Split tunneling", color = Ov.text, style = MaterialTheme.typography.titleSmall)
+                Text("Choose which installed apps use the VPN tunnel. The selected mode and app list are stored on this device.", color = Ov.dim, style = MaterialTheme.typography.bodyMedium)
+            }
         }
         Spacer(Modifier.height(24.dp))
     }
