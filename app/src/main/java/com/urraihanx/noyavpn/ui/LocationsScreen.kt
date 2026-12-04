@@ -173,6 +173,7 @@ fun LocationsScreen(
                 server = server,
                 connected = vpn.isConnected && vpn.server?.id == server.id,
                 busy = vpn.isBusy,
+                switching = vpn.isConnected,
                 onConnect = {
                     vm.connect(server)
                     detailServer = null
@@ -411,6 +412,7 @@ private fun ServerDetailsSheet(
     server: Server,
     connected: Boolean,
     busy: Boolean,
+    switching: Boolean,
     onConnect: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -468,8 +470,8 @@ private fun ServerDetailsSheet(
                 when {
                     connected -> "Currently connected"
                     busy -> "Connection in progress"
-                    vpnLabel(server) -> "Connect to this server"
-                    else -> "Switch to this server"
+                    switching -> "Switch to this server"
+                    else -> "Connect to this server"
                 },
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -480,7 +482,6 @@ private fun ServerDetailsSheet(
     }
 }
 
-private fun vpnLabel(server: Server): Boolean = !server.imported
 
 @Composable
 private fun ServerDetailLine(label: String, value: String) {
