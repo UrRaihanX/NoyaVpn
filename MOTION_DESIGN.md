@@ -35,7 +35,7 @@ Use ease-out for entering feedback and ease-in-out for movement that settles int
 - Disconnecting: amber state, no false success state.
 - Error: visible error banner and explicit retry/dismiss actions.
 - Screen-reader label announces action and current state.
-- Press feedback scales the control to 0.97 over 140ms and returns smoothly on release.
+- Press feedback scales the control to 0.97 with a low-bounce spring and returns smoothly on release.
 
 ## Navigation and lists
 
