@@ -185,7 +185,9 @@ private fun StatusHeader(vpn: VpnUiState) {
                 color = Ov.faint,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.height(18.dp),
+                modifier = Modifier.padding(top = 3.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
