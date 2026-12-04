@@ -100,7 +100,10 @@ fun AppRoot(
     ) { padding ->
         AnimatedContent(
             targetState = tab,
-            transitionSpec = {\n                if (LocalAnimations.current) fadeIn(tween(220)) togetherWith fadeOut(tween(140))\n                else EnterTransition.None togetherWith ExitTransition.None\n            },
+            transitionSpec = {
+                if (LocalAnimations.current) fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                else EnterTransition.None togetherWith ExitTransition.None
+            },
             label = "tabs",
             modifier = Modifier
                 .fillMaxSize()
