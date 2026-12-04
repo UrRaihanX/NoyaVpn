@@ -52,7 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role\nimport androidx.compose.ui.semantics.contentDescription\nimport androidx.compose.ui.semantics.semantics\nimport androidx.compose.ui.semantics.selected\nimport androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.urraihanx.noyavpn.data.Prefs
@@ -250,7 +250,7 @@ private fun TransportTabs(current: TransportFilter, onSelect: (TransportFilter) 
                     .height(40.dp)
                     .background(if (selected) Ov.accent.copy(alpha = 0.16f) else Color.Transparent, RoundedCornerShape(10.dp))
                     .border(1.dp, if (selected) Ov.accent else Color.Transparent, RoundedCornerShape(10.dp))
-                    .clickable { onSelect(t) },
+                    .clickable(role = Role.Button, onClickLabel = "Filter by ${t.label}", onClick = { onSelect(t) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
