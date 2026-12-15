@@ -3,7 +3,7 @@
 **Audited ref:** `main`  
 **Audited commit:** `c117beac5789e0cfe96ed118dd15975ef96b5649`  
 **Product mode:** Operate (native VPN utility)  
-**Code changes:** None
+**Original audit:** source-level review, no code changes in Phase 1.\n**Implementation branch:** `redesign/complete-ui-ux`
 
 ## 1. Overall assessment
 
@@ -55,7 +55,7 @@ AMOLED mode switches the background to pure black. Accent options also include b
 
 | Finding | Evidence | Recommendation |
 |---|---|---|
-| Settings About copy names `NoyaVpnServer`, while `ServerRepository.kt` and README use `OneVpnServer`. | `ui/SettingsScreen.kt`, `data/ServerRepository.kt`, README. | Correct the source name before shipping the redesigned Settings copy. |
+| Settings About copy named `NoyaVpnServer`, while the server source is `OneVpnServer`. | `ui/SettingsScreen.kt`, `data/ServerRepository.kt`, README. | **Addressed:** About page now identifies `UrRaihanX/OneVpnServer`. |
 | Smart Fastest uses TCP reachability probes, and non-TCP servers may fall back to ports 443/80. This is not necessarily VPN handshake latency. | `data/ServerRepository.kt` ping implementation and `ui/MainViewModel.kt` Smart Fastest selection. | Describe this as measured reachability/latency unless a real tunnel handshake metric is implemented. Never present synthetic or assumed latency. |
 | Custom DNS IPv6 validation is permissive. | `data/ConfigTools.kt` `isValidDns`. | Use a real IPv6 parser in a separate, tested correctness change. Do not make the UI claim an address is valid solely from the current character check. |
 
@@ -63,12 +63,12 @@ AMOLED mode switches the background to pure black. Accent options also include b
 
 | Finding | Evidence | Recommendation |
 |---|---|---|
-| The custom connect dial uses a clickable Box with no visible indication and no explicit semantic label/role in the inspected composable. | `ui/Widgets.kt` `ConnectDial`. | Add a clear accessible action label that changes between Connect/Disconnect, a button role, and restrained press feedback. Keep state truthful. |
-| Transport tabs are custom 40dp-high clickable boxes and do not visibly expose selected semantics in the inspected code. | `ui/LocationsScreen.kt` `TransportTabs`. | Use Material segmented controls or provide selected semantics and at least 44dp touch targets. |
+| The custom connect dial lacked an explicit semantic label/role. | `ui/Widgets.kt` `ConnectDial`. | **Addressed:** state description, action label and button role added; actual click still calls the existing ViewModel/controller action. |
+| Transport tabs were custom 40dp-high clickable boxes without selected semantics. | `ui/LocationsScreen.kt` `TransportTabs`. | **Addressed:** target height raised to 48dp and selected state/action label semantics added. |
 | Accent swatches are clickable columns; selection is primarily visual. | `ui/SettingsScreen.kt` AppearancePage. | Give each swatch an accessible name and selected state, and ensure the whole target is comfortably tappable. |
 | Some labels are 10sp/11sp and faint text relies on subdued colors. | `ui/Theme.kt`. | Recheck contrast in dark, AMOLED and light modes. Keep secondary metadata readable and allow font scaling without clipping. |
-| Home status detail is constrained to a fixed 18dp height. | `ui/HomeScreen.kt` StatusHeader. | Test longer connection/error detail strings at larger font scales; allow wrapping or reserve flexible height. |
-| History clear action is immediate when sessions exist. | `ui/ActivityScreen.kt`. | Add a confirmation dialog or undo affordance before destructive clearing. |
+| Home status detail was constrained to a fixed 18dp height. | `ui/HomeScreen.kt` StatusHeader. | **Addressed:** flexible height, two-line maximum and ellipsis replace the fixed-height clipping behavior. |
+| History clear action was immediate when sessions exist. | `ui/ActivityScreen.kt`. | **Addressed:** confirmation dialog now explains that active VPN is unaffected. |
 
 ### P2 — Visual hierarchy and product completeness
 
@@ -193,4 +193,4 @@ Organize around Connection, Network, App behavior, Appearance and About. Use pro
 
 This is a source-level review of the remote `main` branch. A local clone was blocked by outbound DNS failure, so the local working tree could not be inspected. The GitHub Actions release build passed on the audited commit, but no emulator/physical-device visual inspection, accessibility scanner run, network-condition test or live OpenVPN/WireGuard connection test was performed in this phase. UI judgments are therefore based on the Compose source, not screenshots from a running device.
 
-**Phase 1 conclusion:** the visual foundation is usable, but the redesign should improve hierarchy, accessibility, server browsing, settings organization and motion consistency across the complete app. Preserve the current native architecture and all real VPN behavior.
+**Implementation update:** the redesign branch now includes the documented design and motion systems, a server-detail sheet, About and Privacy & data pages, clearer typography, connection-control semantics, larger server filters, history-clear confirmation, reduced-motion-aware tab transitions, and stricter literal IPv6 DNS validation with unit tests. CI build and device-level behavior remain subject to the final verification results.
