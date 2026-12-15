@@ -40,7 +40,7 @@ import com.urraihanx.noyavpn.vpn.VpnUiState
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
-    LOCATIONS("Locations", Icons.Filled.Place),
+    LOCATIONS("Servers", Icons.Filled.Place),
     ACTIVITY("Activity", Icons.Filled.Timeline),
     SETTINGS("Settings", Icons.Filled.Settings),
 }
