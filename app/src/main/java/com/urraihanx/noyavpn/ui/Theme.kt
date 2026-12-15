@@ -38,8 +38,8 @@ data class Palette(
 class AccentOption(val key: String, val label: String, val onDark: Color, val onLight: Color)
 
 val accentOptions = listOf(
-    AccentOption("cyan", "Cyan", Color(0xFF22D3EE), Color(0xFF0891B2)),
-    AccentOption("blue", "Blue", Color(0xFF60A5FA), Color(0xFF2563EB)),
+    AccentOption("cyan", "Cyan", Color(0xFF43D7F2), Color(0xFF0891B2)),
+    AccentOption("blue", "Blue", Color(0xFF4B7BFA), Color(0xFF2563EB)),
     AccentOption("violet", "Violet", Color(0xFFA78BFA), Color(0xFF7C3AED)),
     AccentOption("pink", "Pink", Color(0xFFF472B6), Color(0xFFDB2777)),
     AccentOption("amber", "Amber", Color(0xFFFBBF24), Color(0xFFD97706)),
@@ -50,18 +50,18 @@ fun accentFor(key: String): AccentOption = accentOptions.firstOrNull { it.key ==
 
 private fun navy(accent: Color) = Palette(
     isDark = true,
-    bg = Color(0xFF060B18),
-    surface = Color(0xFF0C1424),
-    raised = Color(0xFF131D36),
-    line = Color(0xFF22304F),
-    text = Color(0xFFE8F0FF),
-    dim = Color(0xFF93A4C8),
-    faint = Color(0xFF6C7EA3),
+    bg = Color(0xFF080F1B),
+    surface = Color(0xFF101B2B),
+    raised = Color(0xFF15243A),
+    line = Color(0xFF25374E),
+    text = Color(0xFFF4F8FC),
+    dim = Color(0xFF9AABC0),
+    faint = Color(0xFF657991),
     accent = accent,
     onAccent = Color(0xFF04101C),
-    emerald = Color(0xFF34D399),
-    amber = Color(0xFFFBBF24),
-    alert = Color(0xFFFB7185),
+    emerald = Color(0xFF43D6A0),
+    amber = Color(0xFFFFBE6B),
+    alert = Color(0xFFFF6B7A),
 )
 
 private fun amoled(accent: Color) = navy(accent).copy(
