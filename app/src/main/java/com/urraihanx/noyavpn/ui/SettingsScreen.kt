@@ -131,13 +131,13 @@ private fun Hub(
         Panel {
             NavRow(Icons.Filled.Tune, "Protocol", protocolSummary(prefs)) { onPage(SettingsPage.PROTOCOL) }
             RowDivider()
-            NavRow(Icons.Filled.Dns, "Custom DNS", dnsSummary(prefs)) { onPage(SettingsPage.DNS) }
+            NavRow(Icons.Filled.Dns, "DNS", dnsSummary(prefs)) { onPage(SettingsPage.DNS) }
             RowDivider()
-            NavRow(Icons.Filled.CallSplit, "Split tunneling", splitSummary(prefs)) { onPage(SettingsPage.SPLIT) }
+            NavRow(Icons.Filled.CallSplit, "Split Tunneling", splitSummary(prefs)) { onPage(SettingsPage.SPLIT) }
             RowDivider()
             SwitchRow(
-                title = "Auto reconnect",
-                subtitle = "Retry up to 3 times if a live connection drops while the app is open.",
+                title = "Auto Reconnect",
+                subtitle = " ",
                 checked = prefs.autoReconnect,
                 onChange = vm::setAutoReconnect,
             )
@@ -150,33 +150,17 @@ private fun Hub(
 
         SectionLabel("Profiles")
         Panel {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    "Add your own OpenVPN (.ovpn) or WireGuard (.conf) file. The type is detected automatically.",
-                    color = Ov.dim,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(12.dp))
+            Column(Modifier.padding(14.dp)) {
                 Button(
                     onClick = onImport,
+                    shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Ov.accent, contentColor = Ov.onAccent),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Text("  Import .conf / .ovpn", style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.size(10.dp))
+                    Text("Import Config", style = MaterialTheme.typography.labelLarge)
                 }
-            }
-        }
-
-        SectionLabel("About")
-        Panel {
-            Column(Modifier.padding(16.dp)) {
-                Text("NoyaVPN ${BuildConfig.VERSION_NAME}", color = Ov.text, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "OpenVPN and WireGuard. Servers sync from UrRaihanX/NoyaVpnServer.",
-                    color = Ov.faint,
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
         }
         Spacer(Modifier.height(24.dp))
